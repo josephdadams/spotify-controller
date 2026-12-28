@@ -1,3 +1,5 @@
+const fs = require('fs')
+const applescript = require('applescript')
 var spotify = require('spotify-node-applescript')
 const express = require('express')
 const http = require('http')
@@ -9,6 +11,13 @@ const package_json = require('./package.json')
 const VERSION = package_json.version
 
 const osascript = require('osascript-promise')
+
+// spotify-node-applescript hands osascript the path of a script file for volume up/down, state and track.
+// In a packaged app that path is inside app.asar, which only Electron can read, so osascript fails.
+// Read the file here and pass its contents instead.
+applescript.execFile = function (file, callback) {
+	return applescript.execString(fs.readFileSync(file, 'utf8'), callback)
+}
 
 var server = null
 var httpServer = null
