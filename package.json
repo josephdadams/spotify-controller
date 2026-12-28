@@ -1,6 +1,6 @@
 {
 	"name": "spotify-controller",
-	"version": "2.0.0",
+	"version": "2.0.1",
 	"author": "Joseph Adams <joseph@josephadams.dev>",
 	"description": "Control Spotify over the network",
 	"main": "index.js",
