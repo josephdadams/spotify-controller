@@ -30,7 +30,10 @@ contextMenu()
 
 // Note: Must match `build.appId` in package.json
 app.setAppUserModelId(config.get('appUserModelId'))
-app.dock.hide()
+if (is.macos) {
+	// app.dock only exists on macOS
+	app.dock.hide()
+}
 
 // Uncomment this before publishing your first version.
 // It's commented out as it throws an error if there are no published versions.
@@ -152,11 +155,14 @@ app.on('activate', async () => {
 	tray.setToolTip('spotify-controller')
 	tray.setContextMenu(contextMenu)
 
-	let allowedEvents = config.get('allowedEvents')
-	for (let i = 0; i < allowedEvents.length; i++) {
-		systemPreferences.subscribeNotification(allowedEvents[i], (event, userInfo) => {
-			util.processNotification(event, userInfo)
-		})
+	// Spotify's playback notifications, and the Electron API for receiving them, only exist on macOS
+	if (is.macos) {
+		let allowedEvents = config.get('allowedEvents')
+		for (let i = 0; i < allowedEvents.length; i++) {
+			systemPreferences.subscribeNotification(allowedEvents[i], (event, userInfo) => {
+				util.processNotification(event, userInfo)
+			})
+		}
 	}
 
 	API.start(config.get('apiPort'))
