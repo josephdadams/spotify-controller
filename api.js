@@ -55,29 +55,50 @@ function updateClients() {
 	io.sockets.emit('ramping_state', global.RAMPING)
 }
 
+// Reads everything in one go, and only if Spotify is open: a bare `tell application "Spotify"` would launch it.
+const STATE_SCRIPT = `if application "Spotify" is running then
+	tell application "Spotify"
+		return {current track's id, sound volume, player position as integer, "" & player state, repeating, shuffling}
+	end tell
+end if
+return "not running"`
+
+function setStopped() {
+	STATUS.playbackInfo.playerState = 'Stopped'
+	STATUS.playbackInfo.playbackPosition = 0
+	STATUS.state.state = 'stopped'
+	STATUS.state.position = 0
+	updateClients()
+}
+
 function getState() {
 	updateClients()
 
 	// Reading the player needs AppleScript. Without osascript the call would throw an unhandled error.
 	if (!isMac) return
 
-	spotify.getState(function (err, state) {
-		if (state && state.position) {
-			STATUS.playbackInfo.playbackPosition = state.position
-			STATUS.state = state
-			//STATUS.playbackInfo.playerState = state.state;
+	applescript.execString(STATE_SCRIPT, function (err, result) {
+		if (err) return
 
-			spotify.isRepeating(function (err, repeating) {
-				STATUS.state.isRepeating = repeating
-
-				spotify.isShuffling(function (err, shuffling) {
-					STATUS.state.isShuffling = shuffling
-
-					updateClients()
-				})
-			})
+		if (!Array.isArray(result)) {
+			setStopped()
+			return
 		}
-		return state
+
+		const [track_id, volume, position, state, isRepeating, isShuffling] = result
+		if (position) {
+			STATUS.playbackInfo.playbackPosition = position
+			STATUS.state = {
+				track_id,
+				volume,
+				position,
+				state,
+				// the applescript parser returns booleans as strings
+				isRepeating: isRepeating === 'true',
+				isShuffling: isShuffling === 'true',
+			}
+			updateClients()
+		}
 	})
 }
 
@@ -658,7 +679,9 @@ module.exports = {
 	},
 
 	sendUpdates: function () {
-		getState()
+		// Spotify also reports Stopped while it is quitting. Asking it for its state then would open it again.
+		if (STATUS.playbackInfo.playerState === 'Stopped') setStopped()
+		else getState()
 	},
 
 	sendControlStatus: function () {
