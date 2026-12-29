@@ -6,6 +6,7 @@ const http = require('http')
 const socketio = require('socket.io')
 
 const config = require('./config.js')
+const { validateParams, validateEvents } = require('./validate.js')
 
 const package_json = require('./package.json')
 const VERSION = package_json.version
@@ -177,6 +178,8 @@ module.exports = {
 
 		httpServer = new http.Server(server)
 		io = new socketio.Server(httpServer, { allowEIO3: true })
+
+		validateParams(server)
 
 		server.get('/version', function (req, res) {
 			res.send({ version: VERSION })
@@ -444,6 +447,7 @@ module.exports = {
 
 		io.sockets.on('connection', (socket) => {
 			let ipAddr = socket.handshake.address
+			validateEvents(socket)
 			socket.emit('control_status', config.get('allowControl'))
 
 			socket.on('version', function () {
