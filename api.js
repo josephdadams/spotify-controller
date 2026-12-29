@@ -40,6 +40,11 @@ async function openSpotifyUri(uri) {
 	}
 }
 
+// Accepts a full Spotify URI (track, album, playlist...) or a bare track ID
+function toSpotifyUri(track) {
+	return String(track).startsWith('spotify:') ? track : `spotify:track:${track}`
+}
+
 function sendOpenResult(res, uri) {
 	openSpotifyUri(uri).then((error) => res.send(error ? { error } : { status: 'playing' }))
 }
@@ -258,7 +263,7 @@ module.exports = {
 						spotify.playTrack(track)
 						res.send({ status: 'playing' })
 					} else if (isWindows) {
-						sendOpenResult(res, `spotify:track:${track}`)
+						sendOpenResult(res, toSpotifyUri(track))
 					}
 				} catch (error) {
 					res.send({ error: error })
@@ -544,7 +549,7 @@ module.exports = {
 			socket.on('playtrack', function (track) {
 				if (config.get('allowControl')) {
 					if (isMac) spotify.playTrack(track)
-					else if (isWindows) emitOpenResult(socket, `spotify:track:${track}`)
+					else if (isWindows) emitOpenResult(socket, toSpotifyUri(track))
 					else socket.emit('error', 'Platform not supported')
 				} else socket.emit('control_status', false)
 			})

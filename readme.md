@@ -46,6 +46,10 @@ The app runs a local server on port `8801` by default.
 | Volume Up/Down/Set/Mute    | ✅     | ❌       |
 | Repeat / Shuffle Modes     | ✅     | ❌       |
 
+#### Playing a playlist
+
+Use the **Play Track by ID** action and enter the playlist's URI instead of a track's: `spotify:playlist:[playlist ID]`. The playlist ID is the part after `/playlist/` in the playlist's share link, without the `?` and anything after it.
+
 ---
 
 ## Development
