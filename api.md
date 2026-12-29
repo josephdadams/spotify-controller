@@ -281,6 +281,14 @@ Errors may also be sent like this:
 }
 ```
 
+### Accepted values
+
+These apply to both the REST and socket.io APIs. Anything else is rejected without being sent to Spotify. REST responds with status `400` and an `error` message, and socket.io emits an `error` event.
+
+- Volume must be a number from 0 to 100.
+- Seconds, change percentage and ramp time must be numbers. Seconds can be negative to move backward.
+- Tracks, albums and playlists must be a Spotify URI, such as `spotify:track:[ID]`, `spotify:playlist:[ID]` or `spotify:user:[name]:playlist:[ID]`, or a 22-character Spotify ID. Web links (`https://open.spotify.com/...`) are not accepted.
+
 ## socket.io API
 
 Upon connection, the server will emit the `control_status` event to let the client know whether or not remote control is available. This will be emitted any time it is changed. It can also be requested by the client at any time by emitting a `control_status` event. A boolean is returned, with `true` meaning it is enabled, and `false` being disabled.
