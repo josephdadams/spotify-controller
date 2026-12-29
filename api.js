@@ -58,7 +58,8 @@ function updateClients() {
 // Reads everything in one go, and only if Spotify is open: a bare `tell application "Spotify"` would launch it.
 const STATE_SCRIPT = `if application "Spotify" is running then
 	tell application "Spotify"
-		return {current track's id, sound volume, player position as integer, "" & player state, repeating, shuffling}
+		set t to current track
+		return {t's id, sound volume, player position as integer, "" & player state, repeating, shuffling, t's name, t's artist, t's album, t's duration}
 	end tell
 end if
 return "not running"`
@@ -85,20 +86,25 @@ function getState() {
 			return
 		}
 
-		const [track_id, volume, position, state, isRepeating, isShuffling] = result
-		if (position) {
-			STATUS.playbackInfo.playbackPosition = position
-			STATUS.state = {
-				track_id,
-				volume,
-				position,
-				state,
-				// the applescript parser returns booleans as strings
-				isRepeating: isRepeating === 'true',
-				isShuffling: isShuffling === 'true',
-			}
-			updateClients()
+		const [track_id, volume, position, state, isRepeating, isShuffling, name, artist, album, duration] = result
+
+		// Notifications only arrive when something changes, so fill in a track that was already loaded.
+		if (STATUS.playbackInfo.trackId !== track_id) {
+			const playerState = state.charAt(0).toUpperCase() + state.slice(1)
+			STATUS.playbackInfo = { name, artist, album, duration, trackId: track_id, playerState }
 		}
+
+		STATUS.playbackInfo.playbackPosition = position
+		STATUS.state = {
+			track_id,
+			volume,
+			position,
+			state,
+			// the applescript parser returns booleans as strings
+			isRepeating: isRepeating === 'true',
+			isShuffling: isShuffling === 'true',
+		}
+		updateClients()
 	})
 }
 
