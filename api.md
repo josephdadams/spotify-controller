@@ -65,8 +65,10 @@ All requests are HTTP GET.
 
 - `/playTrack/[track]`:
 
-  Plays back a specific track.
-  [track] is the Spotify URI.
+  Plays back a specific track, playlist or album.
+  [track] is the Spotify URI, for example `spotify:track:6nVm313QmsPlNllntTart1`. To play a whole playlist, use its URI instead: `spotify:playlist:[playlist ID]`.
+
+  The playlist ID is the part after `/playlist/` in the playlist's share link, without the `?` and anything after it.
 
   ```javascript
   {
@@ -340,11 +342,11 @@ Upon connection, the server will emit the `control_status` event to let the clie
 
   Starts playback.
 
-- `playTrack`:
+- `playtrack`:
 
-  Plays back a specific track. First argument is the Spotify URI as a string.
+  Plays back a specific track, playlist or album. First argument is the Spotify URI as a string. To play a whole playlist, use `spotify:playlist:[playlist ID]`.
 
-- `playTrackInContext`:
+- `playtrackincontext`:
 
   Plays the track in the context of an album. First argument is the Track Spotify URI. The second argument is the Album URI.
 
