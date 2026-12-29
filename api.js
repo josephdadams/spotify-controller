@@ -1,4 +1,5 @@
 const fs = require('fs')
+const { shell } = require('electron')
 const applescript = require('applescript')
 var spotify = require('spotify-node-applescript')
 const express = require('express')
@@ -24,17 +25,29 @@ var httpServer = null
 var io = null
 
 const os = require('os')
-const { exec } = require('child_process')
 
 const isMac = os.platform() === 'darwin'
 const isWindows = os.platform() === 'win32'
 
-function openSpotifyUri(uri) {
-	if (isWindows) {
-		exec(`start ${uri}`, (err) => {
-			if (err) console.error('Failed to open Spotify URI:', err)
-		})
+// Hand the URI straight to Windows rather than building a shell command, since part of it comes from the network.
+// Resolves to an error message if it could not be opened, otherwise undefined.
+async function openSpotifyUri(uri) {
+	try {
+		await shell.openExternal(uri)
+	} catch (err) {
+		console.error('Failed to open Spotify URI:', err)
+		return 'Could not open Spotify. Is it installed?'
 	}
+}
+
+function sendOpenResult(res, uri) {
+	openSpotifyUri(uri).then((error) => res.send(error ? { error } : { status: 'playing' }))
+}
+
+function emitOpenResult(socket, uri) {
+	openSpotifyUri(uri).then((error) => {
+		if (error) socket.emit('error', error)
+	})
 }
 
 function updateClients() {
@@ -44,6 +57,9 @@ function updateClients() {
 
 function getState() {
 	updateClients()
+
+	// Reading the player needs AppleScript. Without osascript the call would throw an unhandled error.
+	if (!isMac) return
 
 	spotify.getState(function (err, state) {
 		if (state && state.position) {
@@ -195,10 +211,10 @@ module.exports = {
 				try {
 					if (isMac) {
 						spotify.play()
+						res.send({ status: 'playing' })
 					} else if (isWindows) {
-						openSpotifyUri('spotify:app')
+						sendOpenResult(res, 'spotify:app')
 					}
-					res.send({ status: 'playing' })
 				} catch (error) {
 					res.send({ error: error })
 				}
@@ -213,10 +229,10 @@ module.exports = {
 					let track = req.params.track
 					if (isMac) {
 						spotify.playTrack(track)
+						res.send({ status: 'playing' })
 					} else if (isWindows) {
-						openSpotifyUri(`spotify:track:${track}`)
+						sendOpenResult(res, `spotify:track:${track}`)
 					}
-					res.send({ status: 'playing' })
 				} catch (error) {
 					res.send({ error: error })
 				}
@@ -232,10 +248,10 @@ module.exports = {
 					let context = req.params.context
 					if (isMac) {
 						spotify.playTrackInContext(track, context)
+						res.send({ status: 'playing' })
 					} else if (isWindows) {
-						openSpotifyUri(`spotify:${context}:${track}`)
+						sendOpenResult(res, `spotify:${context}:${track}`)
 					}
-					res.send({ status: 'playing' })
 				} catch (error) {
 					res.send({ error: error })
 				}
@@ -461,7 +477,7 @@ module.exports = {
 			socket.on('play', function () {
 				if (config.get('allowControl')) {
 					if (isMac) spotify.play()
-					else if (isWindows) openSpotifyUri('spotify:app')
+					else if (isWindows) emitOpenResult(socket, 'spotify:app')
 					else socket.emit('error', 'Platform not supported')
 				} else socket.emit('control_status', false)
 			})
@@ -501,7 +517,7 @@ module.exports = {
 			socket.on('playtrack', function (track) {
 				if (config.get('allowControl')) {
 					if (isMac) spotify.playTrack(track)
-					else if (isWindows) openSpotifyUri(`spotify:track:${track}`)
+					else if (isWindows) emitOpenResult(socket, `spotify:track:${track}`)
 					else socket.emit('error', 'Platform not supported')
 				} else socket.emit('control_status', false)
 			})
@@ -509,7 +525,7 @@ module.exports = {
 			socket.on('playtrackincontext', function (track, context) {
 				if (config.get('allowControl')) {
 					if (isMac) spotify.playTrackInContext(track, context)
-					else if (isWindows) openSpotifyUri(`spotify:${context}:${track}`)
+					else if (isWindows) emitOpenResult(socket, `spotify:${context}:${track}`)
 					else socket.emit('error', 'Platform not supported')
 				} else socket.emit('control_status', false)
 			})
